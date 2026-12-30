@@ -1,0 +1,459 @@
+@import '@fontsource-variable/archivo/wdth.css';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #ece3d2;
+  --color-paper-deep: #e3d8c3;
+  --color-ink: #2b1f17;
+  --color-muted: #6a5443;
+  --color-terra: #a9482f;
+  --color-terra-deep: #7e3220;
+  --color-on-terra: #f6eedf;
+  --color-sage: #5e7150;
+  --color-sage-tint: #dce0cc;
+  --color-error: #8a2e22;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-variation-settings: 'wdth' 100;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  /* 16px stops iOS from zooming into fields. */
+  input,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+  input::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+  input[type='number'] {
+    font-variant-numeric: tabular-nums;
+  }
+  input,
+  textarea {
+    caret-color: var(--color-terra);
+  }
+}
+
+@layer components {
+  .wide {
+    font-variation-settings: 'wdth' 125;
+  }
+  .narrow {
+    font-variation-settings: 'wdth' 78;
+  }
+
+  /* Text buttons and the one filled action share a press response. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1.5px solid var(--color-ink);
+    font-weight: 600;
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 150ms ease,
+      color 150ms ease;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    border-color: color-mix(in srgb, var(--color-ink) 35%, transparent);
+    color: var(--color-muted);
+    cursor: not-allowed;
+  }
+  .btn-solid {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .btn-solid:disabled {
+    background: transparent;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover:not(:disabled) {
+      background: var(--color-paper-deep);
+    }
+    .btn-solid:hover:not(:disabled) {
+      background: #45342a;
+    }
+  }
+
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Segmented choices: the selected option is underlined, never colour alone. */
+  .choice {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-muted);
+    text-decoration: none;
+    text-underline-offset: 6px;
+    touch-action: manipulation;
+  }
+  .choice[aria-pressed='true'],
+  .choice[aria-checked='true'],
+  .choice:has(input:checked) {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    font-weight: 650;
+  }
+  .choice:has(input:focus-visible) {
+    outline: 2px solid var(--color-ink);
+    outline-offset: -2px;
+  }
+}
+
+/* ---------- The card ---------- */
+
+.card-grid {
+  container-type: inline-size;
+  display: grid;
+  border: 2px solid var(--color-ink);
+  background: var(--color-ink);
+  gap: 1px;
+  position: relative;
+}
+
+.cell {
+  position: relative;
+  aspect-ratio: 1;
+  background: var(--color-paper);
+  overflow: hidden;
+  text-align: left;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  isolation: isolate;
+}
+.cell:focus-visible {
+  outline: none;
+  z-index: 2;
+  box-shadow:
+    inset 0 0 0 3px var(--color-ink),
+    inset 0 0 0 5px var(--color-paper);
+}
+.cell[data-selected='true'] {
+  z-index: 1;
+  box-shadow: inset 0 0 0 3px var(--color-ink);
+}
+.cell[data-selected='true']:focus-visible {
+  box-shadow:
+    inset 0 0 0 3px var(--color-ink),
+    inset 0 0 0 5px var(--color-paper),
+    inset 0 0 0 6px var(--color-ink);
+}
+.cell[data-near='true'] {
+  background: var(--color-sage-tint);
+}
+
+/* Terracotta ink that spreads from where the box was tapped. */
+.cell-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-terra);
+  clip-path: circle(0% at var(--x, 50%) var(--y, 50%));
+  transition: clip-path 150ms var(--ease-out);
+  z-index: -1;
+}
+.cell[data-done='true'] .cell-fill {
+  clip-path: circle(150% at var(--x, 50%) var(--y, 50%));
+  transition-duration: 200ms;
+}
+
+.cell-text {
+  position: absolute;
+  inset: 0;
+  padding: 0.42em 0.5em;
+  font-size: var(--cell-font);
+  line-height: 1.16;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  transition: color 120ms ease;
+}
+.cell-text > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--cell-lines);
+  overflow: hidden;
+}
+.cell[data-done='true'] .cell-text {
+  color: var(--color-on-terra);
+}
+.cell[data-locked='true'] .cell-text,
+.cell[data-counter='true'] .cell-text {
+  padding-bottom: calc(var(--cell-small) * 1.25 + 0.35em);
+}
+.cell-empty {
+  color: var(--color-muted);
+}
+
+.cell-count {
+  position: absolute;
+  right: 0.45em;
+  bottom: 0.3em;
+  font-size: var(--cell-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: 'wdth' 90;
+  transition: color 120ms ease;
+}
+.cell[data-done='true'] .cell-count {
+  color: var(--color-on-terra);
+}
+
+/* A ticket punch: the hole shows the paper through the ink. */
+.punch {
+  position: absolute;
+  bottom: var(--punch-inset);
+  left: var(--punch-inset);
+  width: var(--punch);
+  height: var(--punch);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.punch-hole {
+  background: var(--color-paper);
+  box-shadow: inset 0 1px 1.5px var(--color-terra-deep);
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 120ms ease,
+    transform 160ms var(--ease-out);
+}
+.cell[data-done='true'] .punch-hole {
+  opacity: 1;
+  transform: scale(1);
+  transition-delay: 110ms;
+}
+.punch-target {
+  border: 1.5px dashed var(--color-sage);
+}
+
+.cell-free {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--cell-font) * 1.15);
+  font-weight: 750;
+  font-variation-settings: 'wdth' 125;
+  color: var(--color-on-terra);
+  padding: 0;
+}
+
+/* Lines drawn through a finished row, column or diagonal. */
+.strikes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: visible;
+}
+.strike {
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.strike[data-new='true'] {
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  animation: draw 320ms var(--ease-out) forwards;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Full card: every hole punches again, one after another. */
+.card-grid[data-full-new='true'] .punch-hole {
+  animation: repunch 260ms var(--ease-out) both;
+  animation-delay: calc(var(--i) * 18ms);
+}
+@keyframes repunch {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Size-specific type so 5x5 still reads at 360px. */
+.bingo-3 {
+  --cell-font: clamp(15px, 5.2cqi, 22px);
+  --cell-small: clamp(12px, 3.6cqi, 15px);
+  --punch: clamp(10px, 3.4cqi, 16px);
+  --punch-inset: clamp(5px, 1.8cqi, 9px);
+}
+.bingo-4 {
+  --cell-font: clamp(13px, 3.9cqi, 19px);
+  --cell-small: clamp(12px, 3cqi, 14px);
+  --punch: clamp(9px, 2.8cqi, 14px);
+  --punch-inset: clamp(4px, 1.4cqi, 8px);
+}
+.bingo-5 {
+  --cell-font: clamp(12px, 3.15cqi, 17px);
+  --cell-small: 12px;
+  --punch: clamp(8px, 2.3cqi, 12px);
+  --punch-inset: clamp(4px, 1.1cqi, 7px);
+}
+.bingo-5 .cell-text,
+.bingo-4 .cell-text {
+  font-variation-settings: 'wdth' 78;
+}
+.bingo-5 .cell-free,
+.bingo-4 .cell-free {
+  font-variation-settings: 'wdth' 110;
+}
+@container (max-width: 380px) {
+  .bingo-5 .cell-text {
+    padding-left: 0.4em;
+    padding-right: 0.4em;
+    line-height: 1.12;
+  }
+}
+/* How many lines of a goal fit before it is cut off with an ellipsis. */
+.bingo-5 { --cell-lines: 3; }
+.bingo-4 { --cell-lines: 3; }
+.bingo-3 { --cell-lines: 4; }
+@container (min-width: 440px) {
+  .bingo-5 .cell-text { --cell-lines: 4; }
+  .bingo-4 .cell-text { --cell-lines: 4; }
+  .bingo-3 .cell-text { --cell-lines: 5; }
+}
+@container (min-width: 560px) {
+  .bingo-4 .cell-text { --cell-lines: 5; }
+  .bingo-3 .cell-text { --cell-lines: 6; }
+}
+
+/* Message line under the card swaps with a short crossfade. */
+.message-enter {
+  animation: fade 150ms ease;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Dialogs: centred, not anchored to a trigger. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(43 31 23 / 0.36);
+  transition: opacity 200ms var(--ease-out);
+}
+.dialog-backdrop[data-starting-style],
+.dialog-backdrop[data-ending-style] {
+  opacity: 0;
+}
+.dialog-popup {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: min(calc(100vw - 32px), 420px);
+  transform: translate(-50%, -50%);
+  background: var(--color-paper);
+  border: 2px solid var(--color-ink);
+  padding: 24px;
+  box-shadow: 0 12px 32px -12px rgb(43 31 23 / 0.45);
+  transition:
+    transform 200ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+.dialog-popup[data-starting-style],
+.dialog-popup[data-ending-style] {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.95);
+}
+.dialog-popup[data-ending-style] {
+  transition-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell-fill,
+  .cell[data-done='true'] .cell-fill {
+    clip-path: none;
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  .cell[data-done='true'] .cell-fill {
+    opacity: 1;
+  }
+  .punch-hole,
+  .cell[data-done='true'] .punch-hole {
+    transform: none;
+    transition: opacity 150ms ease;
+    transition-delay: 0ms;
+  }
+  .strike[data-new='true'] {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    animation: fade 200ms ease both;
+  }
+  .card-grid[data-full-new='true'] .punch-hole {
+    animation: none;
+  }
+  .dialog-popup[data-starting-style],
+  .dialog-popup[data-ending-style] {
+    transform: translate(-50%, -50%);
+  }
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+}

@@ -39,3 +39,7 @@
 - Why: the product's job is encouragement, and the brief rules out guilt
 - Rejected: streaks, reminders and notifications, completion percentages, any copy about missed goals
 - Rests on: intent anti-pattern catalog (streak manipulation, artificial incompleteness, nagging)
+
+## Firestore stores a card as one list per box field
+
+Security rules stop at 1000 evaluated expressions per request. Checking 25 box objects field by field went over that on a 5x5 card. In Firestore a card is stored as parallel lists (`texts`, `kinds`, `targets`, `progress`, `free`, `hidden`, `ids`), so kinds and flags are checked in one expression per list. `src/lib/cardDoc.ts` converts between that layout and the `Card` the app uses, and nothing else sees it. localStorage keeps the plain `Card` shape.

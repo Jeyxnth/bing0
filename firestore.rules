@@ -1,0 +1,133 @@
+rules_version = '2';
+
+// Private cards: users/{uid}/cards/{year}, readable and writable only by their owner.
+// Everything else is denied.
+//
+// A card is stored one list per box field (texts, kinds, targets...). Rules stop at 1000 evaluated
+// expressions, and checking 25 box objects field by field goes over; lists let kinds and flags be
+// checked in one expression each, leaving only text length and numbers to check per box.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function boxes3(t, g, p) {
+      return (t[0] is string && t[0].size() <= 140 && p[0] <= g[0])
+        && (t[1] is string && t[1].size() <= 140 && p[1] <= g[1])
+        && (t[2] is string && t[2].size() <= 140 && p[2] <= g[2])
+        && (t[3] is string && t[3].size() <= 140 && p[3] <= g[3])
+        && (t[4] is string && t[4].size() <= 140 && p[4] <= g[4])
+        && (t[5] is string && t[5].size() <= 140 && p[5] <= g[5])
+        && (t[6] is string && t[6].size() <= 140 && p[6] <= g[6])
+        && (t[7] is string && t[7].size() <= 140 && p[7] <= g[7])
+        && (t[8] is string && t[8].size() <= 140 && p[8] <= g[8]);
+    }
+    function boxes4(t, g, p) {
+      return (t[0] is string && t[0].size() <= 140 && p[0] <= g[0])
+        && (t[1] is string && t[1].size() <= 140 && p[1] <= g[1])
+        && (t[2] is string && t[2].size() <= 140 && p[2] <= g[2])
+        && (t[3] is string && t[3].size() <= 140 && p[3] <= g[3])
+        && (t[4] is string && t[4].size() <= 140 && p[4] <= g[4])
+        && (t[5] is string && t[5].size() <= 140 && p[5] <= g[5])
+        && (t[6] is string && t[6].size() <= 140 && p[6] <= g[6])
+        && (t[7] is string && t[7].size() <= 140 && p[7] <= g[7])
+        && (t[8] is string && t[8].size() <= 140 && p[8] <= g[8])
+        && (t[9] is string && t[9].size() <= 140 && p[9] <= g[9])
+        && (t[10] is string && t[10].size() <= 140 && p[10] <= g[10])
+        && (t[11] is string && t[11].size() <= 140 && p[11] <= g[11])
+        && (t[12] is string && t[12].size() <= 140 && p[12] <= g[12])
+        && (t[13] is string && t[13].size() <= 140 && p[13] <= g[13])
+        && (t[14] is string && t[14].size() <= 140 && p[14] <= g[14])
+        && (t[15] is string && t[15].size() <= 140 && p[15] <= g[15]);
+    }
+    function boxes5(t, g, p) {
+      return (t[0] is string && t[0].size() <= 140 && p[0] <= g[0])
+        && (t[1] is string && t[1].size() <= 140 && p[1] <= g[1])
+        && (t[2] is string && t[2].size() <= 140 && p[2] <= g[2])
+        && (t[3] is string && t[3].size() <= 140 && p[3] <= g[3])
+        && (t[4] is string && t[4].size() <= 140 && p[4] <= g[4])
+        && (t[5] is string && t[5].size() <= 140 && p[5] <= g[5])
+        && (t[6] is string && t[6].size() <= 140 && p[6] <= g[6])
+        && (t[7] is string && t[7].size() <= 140 && p[7] <= g[7])
+        && (t[8] is string && t[8].size() <= 140 && p[8] <= g[8])
+        && (t[9] is string && t[9].size() <= 140 && p[9] <= g[9])
+        && (t[10] is string && t[10].size() <= 140 && p[10] <= g[10])
+        && (t[11] is string && t[11].size() <= 140 && p[11] <= g[11])
+        && (t[12] is string && t[12].size() <= 140 && p[12] <= g[12])
+        && (t[13] is string && t[13].size() <= 140 && p[13] <= g[13])
+        && (t[14] is string && t[14].size() <= 140 && p[14] <= g[14])
+        && (t[15] is string && t[15].size() <= 140 && p[15] <= g[15])
+        && (t[16] is string && t[16].size() <= 140 && p[16] <= g[16])
+        && (t[17] is string && t[17].size() <= 140 && p[17] <= g[17])
+        && (t[18] is string && t[18].size() <= 140 && p[18] <= g[18])
+        && (t[19] is string && t[19].size() <= 140 && p[19] <= g[19])
+        && (t[20] is string && t[20].size() <= 140 && p[20] <= g[20])
+        && (t[21] is string && t[21].size() <= 140 && p[21] <= g[21])
+        && (t[22] is string && t[22].size() <= 140 && p[22] <= g[22])
+        && (t[23] is string && t[23].size() <= 140 && p[23] <= g[23])
+        && (t[24] is string && t[24].size() <= 140 && p[24] <= g[24]);
+    }
+
+    function validBoxes(c, size) {
+      let n = size * size;
+      let t = c.texts;
+      let g = c.targets;
+      let p = c.progress;
+      return t is list && t.size() == n
+        && g is list && g.size() == n
+        && p is list && p.size() == n
+        && c.ids is list && c.ids.size() == n
+        && c.kinds is list && c.kinds.size() == n && c.kinds.hasOnly(['once', 'count'])
+        && c.free is list && c.free.size() == n && c.free.hasOnly([true, false])
+        && c.hidden is list && c.hidden.size() == n && c.hidden.hasOnly([true, false])
+        // Comparing an int with anything else fails, so with the first entries checked as ints,
+        // progress <= target on every box keeps both lists numeric.
+        && g[0] is int && g[0] >= 2 && g[0] <= 999 && p[0] is int && p[0] >= 0
+        && (size == 3 ? boxes3(t, g, p) : (size == 4 ? boxes4(t, g, p) : boxes5(t, g, p)));
+    }
+
+    function validCard(c, year) {
+      let keys = c.keys();
+      let size = c.size;
+      let status = c.status;
+      let lockedAt = c.lockedAt;
+      let swaps = c.swapsUsed;
+      // 15 required fields, each read below (a missing one fails), plus the optional shareId.
+      return (keys.size() == 15 || (keys.size() == 16 && 'shareId' in keys))
+        && c.version == 1
+        && c.year == int(year) && c.year >= 2000 && c.year <= 2200
+        && size in [3, 4, 5]
+        && c.freeCentre is bool && (size != 4 || c.freeCentre == false)
+        && status in ['draft', 'locked']
+        && (lockedAt == null || (lockedAt is string && lockedAt.size() <= 40))
+        && (status == 'locked') == (lockedAt != null)
+        && swaps is int && swaps >= 0 && swaps <= 3
+        && (status == 'locked' || swaps == 0)
+        && c.updatedAt is string && c.updatedAt.size() <= 40
+        && (!('shareId' in keys) || c.shareId == null || (c.shareId is string && c.shareId.size() >= 32 && c.shareId.size() <= 64))
+        && validBoxes(c, size);
+    }
+
+    // Once locked, a card stays locked at the same size, and swaps only go up.
+    function keepsLock(before, after) {
+      return before.status != 'locked' || (
+        after.status == 'locked'
+        && after.size == before.size
+        && after.freeCentre == before.freeCentre
+        && after.lockedAt == before.lockedAt
+        && after.swapsUsed >= before.swapsUsed
+      );
+    }
+
+    match /users/{uid}/cards/{year} {
+      allow get, list: if signedInAs(uid);
+      allow create: if signedInAs(uid) && validCard(request.resource.data, year);
+      allow update: if signedInAs(uid)
+        && keepsLock(resource.data, request.resource.data)
+        && validCard(request.resource.data, year);
+      allow delete: if signedInAs(uid);
+    }
+  }
+}

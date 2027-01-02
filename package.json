@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:rules": "firebase emulators:exec --only firestore --project demo-year-bingo 'vitest run --config vitest.rules.config.ts'",
-    "emulators": "firebase emulators:start --project demo-year-bingo"
+    "emulators": "firebase emulators:start --project demo-year-bingo",
+    "rules": "python3 scripts/gen-rules.py"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

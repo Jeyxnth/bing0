@@ -143,3 +143,18 @@ describe('after locking', () => {
     await assertSucceeds(put(asAlice(), filled(5)))
   })
 })
+
+describe('number checks', () => {
+  it('rejects targets and progress out of range or of the wrong type on any box', async () => {
+    const d = toDoc(filled(5))
+    const at = (list: unknown[], i: number, v: unknown) => list.map((x, k) => (k === i ? v : x))
+    for (const bad of [1000, 1, 2.5, '12', true, -1]) {
+      await assertFails(setDoc(alicePath(asAlice()), { ...d, targets: at(d.targets, 20, bad) }))
+    }
+    for (const bad of [-1, 1.5, '0', 1000]) {
+      await assertFails(setDoc(alicePath(asAlice()), { ...d, progress: at(d.progress, 17, bad) }))
+    }
+    await assertFails(setDoc(alicePath(asAlice()), { ...d, ids: at(d.ids, 3, 7) }))
+    await assertSucceeds(setDoc(alicePath(asAlice()), { ...d, targets: at(d.targets, 20, 999) }))
+  })
+})

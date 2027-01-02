@@ -1,6 +1,7 @@
 import { MAX_GOAL_LENGTH, MAX_SWAPS, MAX_TARGET, SIZES, centreIndex, type Box, type Card, type Size } from './card'
 
 const PREFIX = 'yearbingo:v1:card:'
+export const SHARE_ID = /^[A-Za-z0-9_-]{32,64}$/
 
 function isObj(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null
@@ -21,7 +22,7 @@ function parseBox(v: unknown): Box | null {
 /** Validate anything read from storage. Returns null rather than a half-broken card. */
 export function parseCard(v: unknown): Card | null {
   if (!isObj(v) || v.version !== 1) return null
-  const { year, size, freeCentre, boxes, status, lockedAt, swapsUsed, updatedAt } = v
+  const { year, size, freeCentre, boxes, status, lockedAt, swapsUsed, updatedAt, shareId } = v
   if (typeof year !== 'number' || !Number.isInteger(year)) return null
   if (!SIZES.includes(size as Size)) return null
   if (typeof freeCentre !== 'boolean') return null
@@ -29,6 +30,8 @@ export function parseCard(v: unknown): Card | null {
   if (typeof swapsUsed !== 'number' || swapsUsed < 0 || swapsUsed > MAX_SWAPS) return null
   if (lockedAt !== null && typeof lockedAt !== 'string') return null
   if (typeof updatedAt !== 'string') return null
+  // Cards saved before sharing existed have no shareId.
+  if (shareId !== undefined && shareId !== null && (typeof shareId !== 'string' || !SHARE_ID.test(shareId))) return null
   if (!Array.isArray(boxes) || boxes.length !== (size as number) ** 2) return null
   const parsed = boxes.map(parseBox)
   if (parsed.some((b) => b === null)) return null
@@ -45,6 +48,7 @@ export function parseCard(v: unknown): Card | null {
     lockedAt,
     swapsUsed,
     updatedAt,
+    shareId: (shareId as string | null | undefined) ?? null,
   }
 }
 

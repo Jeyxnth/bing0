@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getDocFromServer } from 'firebase/firestore'
 import { hasContent, type Card } from './lib/card'
 import { loadLocal, localYears, removeLocal } from './lib/storage'
-import { cardPath, replaceCard, writeCard } from './lib/remote'
+import { cardPath, replaceCard, saveCard } from './lib/remote'
 import { fromDoc } from './lib/cardDoc'
 
 export interface Conflict {
@@ -40,7 +40,7 @@ export function useMoveLocalCards(uid: string | null) {
         const snap = await getDocFromServer(cardPath(uid, year))
         const remote = snap.exists() ? fromDoc(snap.data()) : null
         if (!snap.exists()) {
-          await writeCard(uid, local)
+          await saveCard(uid, { ...local, shareId: null })
           removeLocal(year)
         } else if (remote) {
           found.push({ year, local, remote })
@@ -63,7 +63,7 @@ export function useMoveLocalCards(uid: string | null) {
     async (year: number, keep: 'local' | 'remote') => {
       const c = conflicts.find((x) => x.year === year)
       if (!c || !uid) return
-      if (keep === 'local') await replaceCard(uid, c.local)
+      if (keep === 'local') await replaceCard(uid, c.local, c.remote)
       removeLocal(year)
       setConflicts((all) => all.filter((x) => x.year !== year))
     },

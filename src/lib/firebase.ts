@@ -31,7 +31,8 @@ if (firebaseEnabled) {
   db = initializeFirestore(app, {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
   })
-  if (env.VITE_USE_EMULATORS === 'true') {
+  // Read directly so Vite replaces it at build time and drops this block from real builds.
+  if (import.meta.env.VITE_USE_EMULATORS === 'true') {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
     connectFirestoreEmulator(db, '127.0.0.1', 8080)
     // Emulator builds only: lets browser tests sign in without Google's popup.

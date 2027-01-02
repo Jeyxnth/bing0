@@ -32,6 +32,8 @@ export interface Card {
   lockedAt: string | null
   swapsUsed: number
   updatedAt: string
+  /** Set while a view-only link is on. Only cards in an account can be shared. */
+  shareId: string | null
 }
 
 export function newId(): string {
@@ -67,6 +69,7 @@ export function createCard(year: number, size: Size = 5, freeCentre = true): Car
     lockedAt: null,
     swapsUsed: 0,
     updatedAt: new Date().toISOString(),
+    shareId: null,
   }
 }
 
@@ -124,6 +127,13 @@ export function shuffle(card: Card, random: () => number = Math.random): Card {
   return touch({ ...card, boxes })
 }
 
+/** Hide or show a goal on the shared page. Allowed on locked cards too. */
+export function setHidden(card: Card, index: number, hidden: boolean): Card {
+  const box = card.boxes[index]
+  if (!box || box.free || box.hidden === hidden) return card
+  return touch({ ...card, boxes: card.boxes.map((b, i) => (i === index ? { ...b, hidden } : b)) })
+}
+
 export function updateBox(card: Card, index: number, patch: Partial<Pick<Box, 'text' | 'kind' | 'target' | 'hidden'>>): Card {
   const box = card.boxes[index]
   if (!box || box.free) return card
@@ -131,7 +141,8 @@ export function updateBox(card: Card, index: number, patch: Partial<Pick<Box, 't
     return card
   }
   const next: Box = { ...box, ...patch }
-  if (patch.text !== undefined) next.text = patch.text.slice(0, MAX_GOAL_LENGTH)
+  // A goal is one line: stored texts are joined with newlines when the rules check them.
+  if (patch.text !== undefined) next.text = patch.text.replace(/[\r\n]+/g, ' ').slice(0, MAX_GOAL_LENGTH)
   if (patch.target !== undefined) next.target = clampTarget(patch.target)
   const boxes = card.boxes.map((b, i) => (i === index ? next : b))
   return touch({ ...card, boxes })

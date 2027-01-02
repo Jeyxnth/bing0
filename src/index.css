@@ -235,6 +235,9 @@
 .cell-empty {
   color: var(--color-muted);
 }
+.cell[data-done='true'] .cell-empty {
+  color: var(--color-on-terra);
+}
 
 .cell-count {
   position: absolute;

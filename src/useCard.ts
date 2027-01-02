@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createCard, type Card } from './lib/card'
 import { loadLocal, removeLocal, saveLocal } from './lib/storage'
-import { removeCard, watchCard, writeCard } from './lib/remote'
+import { deleteCard, saveCard, watchCard } from './lib/remote'
+import { newShareId } from './lib/share'
 
 export type SaveState =
   | 'local' // saved in this browser
@@ -44,7 +45,17 @@ function localInitial(year: number): CardState {
 }
 
 /** A year's card: from localStorage when signed out, from Firestore when signed in. */
-export function useCard(year: number, uid: string | null): { state: CardState; update: Update; reset: () => void; retry: () => void } {
+export interface CardControls {
+  state: CardState
+  update: Update
+  /** Delete this year's card (and its shared copy) and start a blank one. */
+  remove: () => void
+  retry: () => void
+  /** Turn the view-only link on (with a new ID) or off. Signed in only. */
+  setSharing: (on: boolean) => void
+}
+
+export function useCard(year: number, uid: string | null): CardControls {
   const online = useOnline()
   const [state, setState] = useState<CardState>(() => (uid ? { status: 'loading', offline: !online } : localInitial(year)))
   const key = `${uid ?? 'local'}:${year}`
@@ -60,6 +71,8 @@ export function useCard(year: number, uid: string | null): { state: CardState; u
   const latest = useRef<Card | null>(null)
   const dirty = useRef(false)
   const timer = useRef<number | null>(null)
+  // Public copies to delete with the next write: links turned off but not yet confirmed gone.
+  const stale = useRef<string[]>([])
 
   const flush = useCallback(() => {
     if (timer.current !== null) {
@@ -69,15 +82,22 @@ export function useCard(year: number, uid: string | null): { state: CardState; u
     const card = latest.current
     if (!uid || !card || !dirty.current) return
     dirty.current = false
-    writeCard(uid, card).catch(() => {
-      setState((s) => (s.status === 'ready' ? { ...s, save: 'error' } : s))
-    })
+    const dropping = [...stale.current]
+    saveCard(uid, card, dropping)
+      .then(() => {
+        stale.current = stale.current.filter((id) => !dropping.includes(id))
+      })
+      .catch(() => {
+        dirty.current = true // the next edit or Try again writes it again
+        setState((s) => (s.status === 'ready' ? { ...s, save: 'error' } : s))
+      })
   }, [uid])
 
   useEffect(() => {
     if (!uid) return
     latest.current = null
     dirty.current = false
+    stale.current = []
     const stop = watchCard(
       uid,
       year,
@@ -136,18 +156,37 @@ export function useCard(year: number, uid: string | null): { state: CardState; u
     [uid, flush],
   )
 
-  const reset = useCallback(() => {
+  const remove = useCallback(() => {
     const fresh = createCard(year)
     if (uid) {
+      if (timer.current !== null) window.clearTimeout(timer.current)
+      timer.current = null
+      const ids = [latest.current?.shareId ?? null, ...stale.current]
       latest.current = fresh
       dirty.current = false
-      removeCard(uid, year).catch(() => setState({ status: 'ready', card: fresh, save: 'error' }))
+      deleteCard(uid, year, ids)
+        .then(() => {
+          stale.current = []
+        })
+        .catch(() => setState((s) => (s.status === 'ready' ? { ...s, save: 'error' } : s)))
       setState({ status: 'ready', card: fresh, save: 'saved' })
     } else {
       removeLocal(year)
       setState({ status: 'ready', card: fresh, save: 'local' })
     }
   }, [uid, year])
+
+  const setSharing = useCallback(
+    (on: boolean) => {
+      const card = latest.current
+      if (!uid || !card) return
+      if (on === (card.shareId !== null)) return
+      if (!on && card.shareId) stale.current = [...stale.current, card.shareId]
+      const shareId = on ? newShareId() : null
+      update((c) => ({ ...c, shareId, updatedAt: new Date().toISOString() }))
+    },
+    [uid, update],
+  )
 
   const retry = useCallback(() => {
     if (!uid || !latest.current) return
@@ -166,5 +205,5 @@ export function useCard(year: number, uid: string | null): { state: CardState; u
     return () => window.removeEventListener('storage', onStorage)
   }, [uid, year])
 
-  return { state: current, update, reset, retry }
+  return { state: current, update, remove, retry, setSharing }
 }

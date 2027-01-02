@@ -13,11 +13,15 @@ interface Props {
   /** Index of the empty box that shows the single example placeholder. */
   placeholderIndex: number
   labelledBy: string
+  /** Shared pages and past cards: boxes open but nothing changes. */
+  readOnly?: boolean
 }
 
 function describe(box: Box, card: Card, near: boolean): string {
   if (box.free) return 'Free box. Done.'
   const text = box.text.trim()
+  // A shared card's hidden goals arrive with no text.
+  if (box.hidden && !text) return `Hidden goal. ${isDone(box) ? 'Done.' : 'Not done.'}`
   if (card.status === 'draft') {
     if (!text) return 'Empty.'
     return box.kind === 'count' ? `${text}. Counter to ${box.target}.` : `${text}.`
@@ -26,10 +30,11 @@ function describe(box: Box, card: Card, near: boolean): string {
   if (box.kind === 'count') parts.push(`${box.progress} of ${box.target}.`)
   parts.push(isDone(box) ? 'Done.' : 'Not done.')
   if (near) parts.push('Finishes a line.')
+  if (box.hidden) parts.push('Hidden on your shared page.')
   return parts.join(' ')
 }
 
-export function Grid({ card, selected, near, completed, newLines, fullNew, onActivate, placeholderIndex, labelledBy }: Props) {
+export function Grid({ card, selected, near, completed, newLines, fullNew, onActivate, placeholderIndex, labelledBy, readOnly = false }: Props) {
   const { size } = card
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const focusIndex = selected ?? 0
@@ -111,7 +116,7 @@ export function Grid({ card, selected, near, completed, newLines, fullNew, onAct
                   data-counter={counter}
                   data-locked={card.status === 'locked' && !box.free}
                   data-selected={selected === i}
-                  aria-pressed={card.status === 'locked' && box.kind === 'once' && !box.free ? done : undefined}
+                  aria-pressed={!readOnly && card.status === 'locked' && box.kind === 'once' && !box.free ? done : undefined}
                   aria-label={`Row ${r + 1}, column ${c + 1}. ${describe(box, card, isNear)}`}
                   style={{ '--i': i } as CSSProperties}
                   onPointerDown={setOrigin}
@@ -130,6 +135,8 @@ export function Grid({ card, selected, near, completed, newLines, fullNew, onAct
                     <span className="cell-text" aria-hidden="true">
                       {text ? (
                         <span>{text}</span>
+                      ) : box.hidden ? (
+                        <span className="cell-empty">Hidden</span>
                       ) : i === placeholderIndex && card.status === 'draft' ? (
                         <span className="cell-empty">Write a goal</span>
                       ) : null}

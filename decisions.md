@@ -43,3 +43,23 @@
 ## Firestore stores a card as one list per box field
 
 Security rules stop at 1000 evaluated expressions per request. Checking 25 box objects field by field went over that on a 5x5 card. In Firestore a card is stored as parallel lists (`texts`, `kinds`, `targets`, `progress`, `free`, `hidden`, `ids`), so kinds and flags are checked in one expression per list. `src/lib/cardDoc.ts` converts between that layout and the `Card` the app uses, and nothing else sees it. localStorage keeps the plain `Card` shape.
+
+## Sharing starts after "Start my year"
+
+A draft is still being written, so the share section only appears on a locked card in an account. Signed out, a locked card says "Sign in to share a view-only link to this card." Turning sharing off and on again makes a new link; the old one never comes back.
+
+## What a viewer of a hidden goal gets
+
+A hidden goal's text, kind and counts are never written to the shared copy: the viewer sees "Hidden" and whether it is done, so lines still add up. In `publicCards`, visible texts are a map keyed by box number and hidden boxes are listed separately, so the rules can refuse any copy that carries text for a hidden box in one check. The copy holds the owner's user ID, because the rules need it to let only the owner write. It holds no email, name or photo.
+
+## Past cards are read-only
+
+Earlier years' cards open like the current one, but nothing can be ticked or swapped. They can still be shared, unshared and deleted.
+
+## Deleting the account confirms with Google first
+
+Firebase refuses to delete a sign-in that isn't recent. Confirming first means the account is never left with its data gone but its sign-in still there. Cards and shared copies are deleted in one batch, then the sign-in, then this browser's offline copy.
+
+## Rules check whole lists, not boxes
+
+A card and its shared copy are saved in one batch, and rules stop at 1000 evaluated expressions per request. Goal lengths are checked with one pattern over the texts joined by newlines (a goal can't contain a newline), number ranges with one pattern over each joined list, and only `progress <= target` box by box. `scripts/gen-rules.py` writes `firestore.rules`.

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { canSwap, isDone, setProgress, swap, swapsLeft, toggle, type Card, type GoalKind } from '../lib/card'
+import { canSwap, isDone, setHidden, setProgress, swap, swapsLeft, toggle, type Card, type GoalKind } from '../lib/card'
 import { GoalFields } from './GoalFields'
 
 interface Props {
@@ -7,10 +7,12 @@ interface Props {
   index: number
   update: (fn: (card: Card) => Card) => void
   onClose: () => void
+  /** Signed in, so the card can be shared and goals hidden from it. */
+  canShare: boolean
 }
 
 /** An opened box on a locked card: full text, progress and the swap. */
-export function BoxPanel({ card, index, update, onClose }: Props) {
+export function BoxPanel({ card, index, update, onClose, canShare }: Props) {
   const box = card.boxes[index]
   const [swapping, setSwapping] = useState<{ text: string; kind: GoalKind; target: number } | null>(null)
   if (!box) return null
@@ -102,6 +104,21 @@ export function BoxPanel({ card, index, update, onClose }: Props) {
             {done ? 'Undo' : 'Mark done'}
           </button>
         </div>
+      )}
+
+      {canShare && (
+        <label className="flex min-h-11 items-center gap-2">
+          <input
+            type="checkbox"
+            className="size-5 accent-ink"
+            checked={box.hidden}
+            onChange={(e) => {
+              const hide = e.currentTarget.checked
+              update((c) => setHidden(c, index, hide))
+            }}
+          />
+          Hide this goal on the shared card
+        </label>
       )}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
